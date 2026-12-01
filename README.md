@@ -202,6 +202,8 @@ RecruitAI/
 
 ### Clone the repository
 
+Clone [Geetanjalii-01/RecruitAI](https://github.com/Geetanjalii-01/RecruitAI.git):
+
 ```bash
 git clone https://github.com/Geetanjalii-01/RecruitAI.git
 ```
