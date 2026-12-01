@@ -203,7 +203,7 @@ RecruitAI/
 ### Clone the repository
 
 ```bash
-git clone https://github.com/AryaXDG/RecruitAI.git
+git clone https://github.com/Geetanjalii-01/RecruitAI.git
 ```
 
 ```bash
