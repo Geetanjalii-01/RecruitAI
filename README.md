@@ -175,5 +175,5 @@ All routes except `/api/auth/register` and `/api/auth/login` require a `Authoriz
 Built by Geetanjali Saini .
 
 - GitHub: [Geetanjali](https://github.com/Geetanjalii-01)
-- LinkedIn: [sainigeetanjali](linkedin.com/in/sainigeetanjali)
+- LinkedIn: [sainigeetanjali](https://www.linkedin.com/in/sainigeetanjali/)
 - Email: geetanjali.saini.it@gmail.com
