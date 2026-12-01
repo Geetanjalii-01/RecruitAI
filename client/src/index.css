@@ -1,0 +1,293 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f7f8fc;
+  --brand-indigo: #4f46e5;
+  --brand-violet: #7c3aed;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    min-width: 320px;
+    scroll-behavior: smooth;
+    background: #f7f8fc;
+  }
+
+  body {
+    @apply min-h-screen bg-slate-50 text-slate-800 antialiased;
+    margin: 0;
+    background-image:
+      radial-gradient(ellipse at 92% 0%, rgb(224 231 255 / 28%), transparent 32rem),
+      linear-gradient(180deg, #fafbff 0%, #f7f8fc 36rem, #f8fafc 100%);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid rgb(79 70 229 / 30%);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    color: #312e81;
+    background: #e0e7ff;
+  }
+}
+
+@layer components {
+  .app-page {
+    @apply mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 lg:px-8;
+  }
+
+  .surface-card {
+    @apply relative rounded-2xl border border-slate-200/90 bg-white;
+    box-shadow: 0 10px 28px -24px rgb(15 23 42 / 32%), 0 1px 2px rgb(15 23 42 / 3%);
+  }
+
+  .surface-card-interactive {
+    @apply cursor-pointer transition-all duration-200;
+  }
+
+  .surface-card-interactive:hover {
+    border-color: #c7d2fe;
+    box-shadow: 0 16px 30px -22px rgb(67 56 202 / 32%), 0 5px 12px -8px rgb(15 23 42 / 12%);
+    transform: translateY(-2px);
+  }
+
+  .section-kicker {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-slate-500;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl;
+  }
+
+  .page-description {
+    @apply mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-55;
+    background: linear-gradient(112deg, #4f46e5 0%, #4338ca 72%, #3730a3 100%);
+    box-shadow: 0 5px 12px -7px rgb(67 56 202 / 65%);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(112deg, #4338ca 0%, #3730a3 72%, #312e81 100%);
+    box-shadow: 0 8px 16px -8px rgb(67 56 202 / 58%);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50/40 disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .btn-danger {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition-all duration-200 hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(1px) scale(0.99);
+  }
+
+  .field-control {
+    @apply min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 hover:border-slate-300 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-100;
+  }
+
+  .status-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold;
+  }
+
+  .stat-card {
+    @apply surface-card relative min-w-0 overflow-hidden p-4 sm:p-5;
+    background: linear-gradient(140deg, #ffffff 0%, #ffffff 68%, #f6f7ff 100%);
+  }
+
+  .stat-card::before {
+    position: absolute;
+    inset: 0 18px auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #818cf8 24%, #a78bfa 76%, transparent);
+    content: "";
+    opacity: 0.72;
+  }
+
+  .dashboard-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid #dfe3fb;
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(circle at 88% 12%, rgb(129 140 248 / 18%), transparent 18rem),
+      radial-gradient(circle at 100% 100%, rgb(196 181 253 / 18%), transparent 21rem),
+      linear-gradient(116deg, #ffffff 0%, #f8f9ff 52%, #f1f3ff 100%);
+    box-shadow: 0 20px 44px -40px rgb(67 56 202 / 42%);
+  }
+
+  .dashboard-hero::after {
+    position: absolute;
+    z-index: -1;
+    top: -5.5rem;
+    right: 12%;
+    width: 15rem;
+    height: 15rem;
+    border: 1px solid rgb(99 102 241 / 12%);
+    border-radius: 9999px;
+    box-shadow: 0 0 0 2.5rem rgb(99 102 241 / 3%), 0 0 0 5rem rgb(99 102 241 / 2%);
+    content: "";
+    pointer-events: none;
+  }
+
+  .active-role-card {
+    border-color: #d7dcff;
+    background:
+      radial-gradient(circle at 92% 0%, rgb(129 140 248 / 12%), transparent 16rem),
+      linear-gradient(120deg, #ffffff 0%, #f8f9ff 68%, #f4f3ff 100%);
+    box-shadow: 0 12px 30px -25px rgb(79 70 229 / 36%);
+  }
+
+  .candidate-profile-header {
+    border-color: #dfe3fb;
+    background:
+      radial-gradient(circle at 92% 10%, rgb(167 139 250 / 12%), transparent 14rem),
+      linear-gradient(125deg, #ffffff 0%, #fbfbff 62%, #f5f5ff 100%);
+  }
+
+  .candidate-card {
+    overflow: hidden;
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .candidate-card:hover {
+    border-color: #c7d2fe;
+    box-shadow: 0 18px 34px -26px rgb(67 56 202 / 38%), 0 6px 14px -10px rgb(15 23 42 / 16%);
+    transform: translateY(-3px);
+  }
+
+  .ai-score-card {
+    border-color: #dfe3fb;
+    background:
+      radial-gradient(circle at 88% 12%, rgb(129 140 248 / 10%), transparent 12rem),
+      linear-gradient(145deg, #ffffff 0%, #fafaff 100%);
+  }
+
+  .ai-score-panel {
+    background:
+      radial-gradient(circle at 94% 10%, rgb(167 139 250 / 12%), transparent 9rem),
+      linear-gradient(135deg, #f8f9ff 0%, #f6f7ff 58%, #fbfaff 100%);
+  }
+
+  .ai-insight-card {
+    border-color: #e0e7ff;
+    background: linear-gradient(130deg, #ffffff 0%, #fafaff 76%, #f4f3ff 100%);
+  }
+
+  .ai-evidence-card {
+    background: linear-gradient(140deg, #ffffff, #fbfcff);
+  }
+
+  .modal-overlay {
+    @apply fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-3 backdrop-blur-sm sm:p-6;
+  }
+
+  .modal-panel {
+    @apply w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl;
+    animation: modal-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+.custom-scrollbar {
+  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-width: thin;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+.score-ring {
+  --score-progress: 0deg;
+  background: conic-gradient(
+    from -90deg,
+    #a5b4fc 0deg,
+    #4f46e5 var(--score-progress),
+    #e5e7eb var(--score-progress) 360deg
+  );
+  transition: --score-progress 850ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.score-ring__inner {
+  display: grid;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  place-items: center;
+  border-radius: 9999px;
+  background: white;
+}
+
+input[type="range"] {
+  accent-color: #4f46e5;
+}
+
+@property --score-progress {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .score-ring {
+    transition: none;
+  }
+}
