@@ -1,179 +1,368 @@
 # RecruitAI
 
-RecruitAI is a self-hosted Applicant Tracking System (ATS) that scores and ranks resumes against a job profile instead of just keyword-matching them. It's a MERN app (MongoDB, Express, React, Node) that uses Google Gemini for resume parsing and skill embeddings, and a scoring engine that runs entirely on the Node server - no separate ML microservice.
+**An AI-assisted applicant tracking system for evaluating candidate evidence against role-specific requirements.**
 
-The goal was to build something closer to how a hiring team actually thinks about a resume: which skills matter most for this specific role, whether a candidate's experience backs up their claimed skills, and how confident the system is when it says "this person is a good match."
+[![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite 5](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Node.js 20.19+](https://img.shields.io/badge/Node.js-20.19%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Express 5](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Google Gemini](https://img.shields.io/badge/AI-Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+
+## Overview
+
+RecruitAI helps HR teams organize applicants and assess resumes against the requirements of a specific job. It combines resume parsing, semantic skill matching, configurable scoring, and an explainable candidate review workflow.
+
+Traditional ATS screening often relies on exact keyword matches. That can miss relevant experience when a resume uses a different term for the same skill. RecruitAI generates skill embeddings and compares them semantically, while retaining an exact-match fallback. Its scoring output also exposes configured criteria, skill matches and gaps, evidence snippets, and disqualification reasons so reviewers can examine how a result was reached.
+
+RecruitAI is intended to support human review—not replace it with an automated hiring decision.
+
+## Key Features
+
+### AI Resume Intelligence
+
+- Parse PDF resumes with Google Gemini into candidate details, normalized skills, experience, education, a summary, and skill evidence.
+- Extract selectable PDF text with `pdf-parse`; when extraction fails or yields fewer than 50 characters, send the PDF to Gemini for multimodal parsing.
+- Validate the parsed document as a resume with professional information before saving it as a verified candidate.
+- Preserve short resume evidence quotes for detected skills and flag resumes with a wall of 40 or more disconnected skills and no supporting career context.
+- Detect likely duplicate candidates for the same account by email or case-insensitive exact name match. Duplicates are flagged for review rather than silently discarded.
+
+### Intelligent Job Benchmarking
+
+- Build a starting role profile from up to 12 gold-standard resume PDFs, or configure requirements manually.
+- Derive average experience, the most common degree and education field, and skills found in at least 25% of benchmark resumes.
+- Assign benchmark skill importance based on frequency: 75% or more is Must-have, 50% or more is Important, and 25% or more is Nice-to-have.
+- Configure minimum experience, education criteria, scoring weights, and skill importance for an active job.
+- Keep prior scoring settings in version history and roll back to the previous saved version.
+
+### Candidate Scoring and Explainability
+
+- Compare job skills and candidate skills using Gemini embeddings and cosine similarity. A similarity of 0.82 or higher is considered a semantic match; exact normalized matches are also recognized.
+- Calculate experience, skills, and education scores using the active job's configured criteria and weights. Criteria that are not configured are excluded from the weighted score.
+- Disqualify a candidate who is missing a configured Must-have skill, regardless of the aggregate score.
+- Show per-skill matches and gaps with score effects and available resume evidence. Candidate details also display the component score breakdown.
+- Render a radar chart when experience, skills, degree, and education-field criteria are all configured.
+
+### Adaptive Learning and HR Feedback
+
+- Let each reviewer submit or update a rating from 1 to 10. The candidate's displayed aggregate rating is the average across reviewers.
+- Use ratings to adjust weights for configured skills present on that candidate. The learning rate decays with sample count, and Must-have skills have a minimum weight of 80.
+- Save the previous configuration before tuning and recalculate verified candidates against the updated scoring configuration.
+
+### Candidate Management
+
+- Review candidates in searchable list or Kanban views with score, skill, and pipeline filters and sorting by score, experience, rating, or upload date.
+- Use blind-review mode to hide selected identity details in candidate views and CSV exports.
+- Move candidates through New, Screening, Interview, Offer, and Rejected stages.
+- View a top-10 leaderboard of verified, scored, non-disqualified candidates.
+- Export the currently filtered, verified, scored candidate list as a score-ranked CSV.
+- Reset the current account's candidate records and job configurations when starting over.
+
+### Security and Authentication
+
+- Register and sign in with username/password authentication; passwords are hashed with `bcryptjs`, and protected API routes use JWT bearer tokens.
+- Use a personal Gemini API key (BYOK). The key is encrypted before it is stored and decrypted server-side when an AI request needs it.
+- Scope candidate and job-configuration operations to the authenticated account.
+- Process uploaded PDF bytes in Multer memory storage rather than saving the original file to the server filesystem. Parsed resume text and candidate data are stored in MongoDB.
 
 ## Screenshots
 
-**Login**
+### Login
 
-![Login page](./screenshots/Login_page.png)
+![RecruitAI login page](screenshots/Login_page.png)
 
-**Dashboard** - candidates for the active job, sorted by score, with pipeline stage controls (New, Screening, Interview, Offer, Rejected)
+### HR Dashboard
 
-![Dashboard](./screenshots/Dashboard.png)
+![RecruitAI HR dashboard](screenshots/Dashboard.png)
 
-**Job configuration** - set minimum experience, target degree/field, and per-skill importance (Must-have / Important / Nice-to-have), or generate all of this automatically from a set of "gold standard" resumes
+### Job Configuration
 
-![Job configuration](./screenshots/Job_config.png)
+![RecruitAI job configuration](screenshots/Job_config.png)
 
-**Candidate detail** - score breakdown, radar chart against the benchmark, and an evidence table showing the exact line from the resume that backs up each matched skill
+### Candidate Details
 
-![Candidate detail](./screenshots/Candidate_data.png)
+![RecruitAI candidate details](screenshots/Candidate_data.png)
 
-**Weight tuning** - how HR ratings feed back into the skill weights over time
+### Weight Tuning
 
-![Weight tuning](./screenshots/Model_tune.png)
+![RecruitAI weight tuning](screenshots/Model_tune.png)
 
-## What it actually does
+## Technology Stack
 
-**Resume parsing.** PDFs are uploaded and text is pulled out with `pdf-parse`. If a resume comes back with almost no extractable text (a scanned resume, for example), the app falls back to sending the raw PDF bytes to Gemini directly instead. Gemini returns a fixed JSON structure: name, email, normalized skill tags (categorized as Language / Framework / Tool / Practice / Soft-Skill), years of experience, degree, field of study, a short summary, and a quote from the resume for each skill it detected, so a claimed skill isn't taken at face value. Candidate and benchmark uploads must be classified as resumes and include professional evidence; an invalid benchmark batch is rejected rather than included in its statistics.
+| Area | Technologies |
+|---|---|
+| Frontend | React 18, Vite 5, React Router, Axios, Tailwind CSS, lucide-react |
+| Backend | Node.js, Express 5 |
+| Database and ODM | MongoDB, Mongoose 9 |
+| AI | Google Generative AI SDK (`@google/generative-ai`); Gemini parsing model `gemini-3.5-flash-lite` and embedding model `gemini-embedding-001` |
+| Authentication | JSON Web Tokens (`jsonwebtoken`), `bcryptjs` password hashing |
+| File processing | Multer in-memory uploads, `pdf-parse` PDF text extraction |
+| Scoring | In-process Node.js scoring service, cosine similarity, weighted aggregation, SVG radar chart generation |
+| Tests | Node.js built-in test runner (`node:test`) |
 
-Legacy candidates without `resumeValidated: true` are treated as unverified and are not scored or ranked. To revalidate one, upload its original PDF as a new candidate and review that new record; delete the legacy record only after confirming the replacement.
+There is no separate Python or Flask service. Resume parsing and embedding calls use Gemini; scoring, ranking-related calculations, and weight tuning run in the Express server.
 
-**Gold-standard benchmarking.** Instead of manually guessing at ideal weights, you can upload up to 12 resumes of people who already succeeded in the role. The server parses all of them, averages their years of experience, finds the most common degree and field, and tallies which skills show up across the group. Any skill appearing in at least a quarter of the resumes gets added to the job's skill list automatically, with its importance tier set by how common it was (75%+ of resumes = Must-have).
+## System Architecture
 
-**Semantic skill matching.** Skills aren't matched by exact string comparison. Both the job's required skills and each candidate's skills get embedded with Gemini's `text-embedding-004`, and matches are decided by cosine similarity with a 0.82 threshold. That means a job requiring "kubernetes" will still credit a resume that only says "k8s" or "container orchestration," rather than missing it on a technicality.
+```mermaid
+flowchart LR
+    HR[HR User]
+    UI[React Frontend]
+    API[REST API]
+    Express[Express Backend]
+    Mongo[(MongoDB)]
+    Upload[Resume Upload]
+    PDF[PDF Text Extraction]
+    Gemini[Google Gemini Services]
+    Parse[Resume Parsing]
+    Embed[Skill Embeddings]
+    Score[Scoring Engine]
+    Rank[Candidate Ranking and Explainability]
+    Feedback[HR Ratings and Feedback]
+    Tune[Adaptive Skill Weight Tuning]
 
-**Weighted scoring.** Candidate scores use only meaningful criteria configured for the active job. Missing skill criteria do not award skill credit, missing education does not earn a degree match, and unconfigured criteria are excluded from the weighted calculation. A genuine 0% result remains valid. Missing a Must-have skill disqualifies the candidate outright regardless of overall score. Every match or miss is logged individually with the score effect it had, so the final number is never a black box.
-
-**Radar chart.** When all chart dimensions have configured criteria, the server renders an SVG radar chart per candidate (returned as a base64 data URI, no client-side charting library needed) comparing the candidate's Experience/Skills/Education/Field profile with the configured targets.
-
-**Self-tuning weights.** When an HR reviewer rates a candidate from 1-10, the system nudges the weight of every skill that candidate had, using a simple online update with a decaying learning rate (so weights stabilize as more ratings come in for that skill). Must-have skills are floored at a weight of 80 so they can't be tuned away entirely. Every change is pushed onto a version history array first, so a job config can be rolled back one step if a tuning pass makes things worse.
-
-**Multi-reviewer ratings.** More than one HR user can rate the same candidate; the stored `hr_rating` is the average across all of them, so one reviewer's opinion can't dominate.
-
-**Duplicate detection.** New uploads are checked against existing candidates (per job owner) by email or case-insensitive name match, and flagged rather than silently rejected.
-
-**Keyword-stuffing detection.** Gemini flags resumes that are mostly a long unstructured list of skills with no supporting context, which shows up as an authenticity flag on the candidate.
-
-**Bring-your-own API key.** Each user supplies their own Gemini API key on first login rather than the app using a single shared key. It's encrypted with AES-256-CTR before being stored and only decrypted server-side when a request needs it.
-
-**Pipeline tracking.** Candidates move through New, Screening, Interview, Offer, and Rejected stages directly from the dashboard.
-
-**Leaderboard and reset.** A "Top Performers" panel shows the 10 highest-scoring candidates. A one-click reset wipes all candidates and job configs for the current user to start a role from scratch.
-
-## Tech stack
-
-**Client:** React 18 (Vite), React Router, Tailwind CSS, Axios, lucide-react
-
-**Server:** Node.js, Express 5, MongoDB with Mongoose, JWT auth (`jsonwebtoken` + `bcryptjs`), Multer (in-memory storage, no files ever touch disk), `pdf-parse`
-
-**AI:** `@google/generative-ai` - Gemini 2.5 Flash for resume parsing/extraction, `text-embedding-004` for skill embeddings
-
-There is no separate Python or Flask service. All scoring logic (cosine similarity, weighted aggregation, the online weight-tuning update, and SVG generation for the radar chart) lives in `server/services/mlService.js` and runs in-process alongside the API.
-
-## Project structure
-
+    HR --> UI
+    UI -->|HTTPS / JSON and PDF uploads| API
+    API --> Express
+    Express <--> Mongo
+    Express --> Upload
+    Upload --> PDF
+    PDF -->|Extracted text or scanned PDF| Parse
+    Parse <--> Gemini
+    Parse -->|Validated candidate profile| Mongo
+    Express --> Embed
+    Embed <--> Gemini
+    Embed --> Score
+    Mongo --> Score
+    Score --> Rank
+    Rank --> Mongo
+    Rank -->|Scores, evidence, and skill gaps| Express
+    Express --> API
+    API --> UI
+    HR -->|Candidate ratings| Feedback
+    UI --> Feedback
+    Feedback --> Tune
+    Tune -->|Updated configuration| Mongo
+    Tune -->|Recalculate verified candidates| Score
 ```
+
+## How It Works
+
+1. **Configure a role.** Create an active job profile manually or upload up to 12 benchmark resumes. Benchmark parsing derives experience, education, and frequently occurring skills.
+2. **Upload a candidate PDF.** Multer holds the file in memory. `pdf-parse` extracts text when possible; empty or very short extraction triggers Gemini PDF parsing.
+3. **Validate and parse.** Gemini classifies the document and extracts candidate profile fields, skill tags, and evidence. Invalid or non-professional documents are rejected rather than added as verified candidates.
+4. **Create skill embeddings.** Gemini generates embeddings for candidate skills and configured job skills. Candidate profiles and job configuration data are persisted in MongoDB.
+5. **Match and score.** The server compares skill embeddings with cosine similarity (threshold 0.82), with an exact skill match as a fallback. It scores only configured experience, skill, and education criteria using the active job's weights.
+6. **Explain the result.** RecruitAI returns the aggregate score, component results, per-skill matches and gaps, supporting evidence where available, and any missing Must-have skills. Missing a Must-have marks the candidate as disqualified.
+7. **Collect HR feedback.** Reviewers submit ratings from 1 to 10. RecruitAI averages reviewer ratings and tunes weights for skills present in the rated candidate.
+8. **Recalculate and retain a rollback point.** The updated job configuration is saved with the previous version in its history, and verified candidates for that account are rescored.
+
+## Project Structure
+
+```text
 RecruitAI/
-├── client/                    React frontend (Vite)
+├── client/
+│   ├── public/                 Static frontend assets
 │   ├── src/
-│   │   ├── components/        Navbar, CandidateCard, ResumeUploader, Leaderboard, etc.
-│   │   ├── context/            AuthContext (login state + BYOK modal trigger)
-│   │   ├── pages/               Dashboard, JobSetup, CandidateDetails, Login
-│   │   └── services/           Axios instance / API calls
-│   └── ...
-├── server/                    Express backend
+│   │   ├── components/         Dashboard, candidate, upload, and UI components
+│   │   ├── context/            Authentication state
+│   │   ├── pages/              Login, dashboard, job setup, candidate details
+│   │   ├── services/           Axios API client and endpoint helpers
+│   │   └── utils/              Candidate CSV filtering and its tests
+│   ├── index.html              Vite HTML entry point
+│   ├── package.json            Frontend dependencies and Vite scripts
+│   ├── package-lock.json       Frontend dependency lockfile
+│   ├── postcss.config.js       PostCSS configuration
+│   ├── vite.config.js          Vite configuration
+│   └── tailwind.config.js      Tailwind CSS configuration
+├── server/
 │   ├── config/                 MongoDB connection
-│   ├── controllers/            auth, candidate, jobConfig, user
-│   ├── middleware/              JWT auth guard
-│   ├── models/                  User, Candidate, JobConfig (Mongoose schemas)
-│   ├── routes/
-│   ├── services/
-│   │   ├── geminiService.js    Resume parsing + embeddings via Gemini
-│   │   └── mlService.js        Scoring, explainability, radar chart, weight tuning
-│   └── utils/                   PDF text extraction, AES-256 encryption for stored API keys
-├── demo_resume/                Sample PDFs for testing uploads and benchmarking
-└── screenshots/
+│   ├── controllers/            Authentication, candidate, job, and user handlers
+│   ├── middleware/             JWT authentication middleware
+│   ├── models/                 User, candidate, and job configuration schemas
+│   ├── routes/                 Express API route definitions
+│   ├── services/               Gemini integration, scoring, validation, recalculation
+│   ├── test/                   Backend automated tests
+│   ├── utils/                  PDF parsing, resume validation, encryption, responses
+│   ├── app.js                  Express application and server startup
+│   └── package.json            Backend dependencies and start/test scripts
+├── demo_resume/                Sample PDF resumes for local experimentation
+├── screenshots/                README and project screenshots
+└── README.md
 ```
 
-## Getting started
+## Getting Started
 
-You'll need Node.js 18+, a MongoDB instance (local or Atlas), and a Google Gemini API key (free to generate at [Google AI Studio](https://aistudio.google.com/)).
+### Prerequisites
 
-### Backend
+- Node.js **20.19 or newer** (required by the installed Mongoose 9 dependency).
+- npm.
+- A reachable MongoDB instance, local or hosted.
+- A Google Gemini API key, either saved to an account in the application or configured as a server fallback.
+
+### Clone the repository
+
+```bash
+git clone https://github.com/AryaXDG/RecruitAI.git
+```
+
+```bash
+cd RecruitAI
+```
+
+### Install backend dependencies
 
 ```bash
 cd server
+```
+
+```bash
 npm install
 ```
 
-Create a `.env` file in `server/`:
+### Configure the backend
 
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=any_long_random_string
-ENCRYPTION_KEY=must_be_exactly_32_characters
-GEMINI_API_KEY=your_gemini_api_key
-```
+Create `server/.env` on your machine and set the variables described in [Environment Variables](#environment-variables). Environment files and secrets should remain local and must not be committed.
 
-`ENCRYPTION_KEY` has to be exactly 32 characters - it's used directly as an AES-256 key and the server will refuse to start otherwise. `GEMINI_API_KEY` here acts as a fallback; each user can also save their own key from the app after logging in, which is what actually gets used per-request.
+### Start the backend
 
 ```bash
 npm start
 ```
 
-Run the backend regression tests (no Gemini calls or database connection required):
+The API listens on port `5000` by default, or on the port configured by `PORT`.
+
+### Install and start the frontend
+
+In a second terminal, from the repository root:
+
+```bash
+cd client
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Vite prints the local frontend URL when it starts. By default, the frontend sends API requests to `http://localhost:5000/api`.
+
+### Run tests and build the frontend
+
+Run the backend test suite:
+
+```bash
+cd server
+```
 
 ```bash
 npm test
 ```
 
-### Frontend
+Run the client CSV utility tests (the client package does not define an `npm test` script):
 
 ```bash
 cd client
-npm install
-npm run dev
 ```
 
-The client expects the API to be reachable per the base URL configured in `client/src/services/api.js`.
+```bash
+node --test src/utils/candidateCsv.test.js
+```
 
-## How a job actually gets set up
+Create a production frontend build:
 
-1. Create a job config (`New Job Config` in the nav bar) - either fill in experience/degree/field and add skills manually, or upload a handful of resumes from people who've already done well in the role and let the app derive the benchmark and skill weights for you.
-2. Upload candidate resumes. Each one gets parsed, checked for duplicates, and embedded.
-3. Run a prediction on a candidate to get its score, disqualification status, and explainability breakdown against the currently active job config.
-4. Rate candidates as you review them. Ratings feed back into the skill weights automatically, so the config gets a little more accurate the more you use it - with a version history you can roll back if a change doesn't help.
+```bash
+cd client
+```
 
-## API overview
+```bash
+npm run build
+```
 
-All routes except `/api/auth/register` and `/api/auth/login` require a `Authorization: Bearer <token>` header.
+## Environment Variables
 
-| Method | Route | Purpose |
-|---|---|---|
-| POST | `/api/auth/register` | Create an account |
-| POST | `/api/auth/login` | Log in, get a JWT |
-| GET | `/api/auth/me` | Get the current user |
-| POST | `/api/user/setup-key` | Save an encrypted Gemini API key |
-| GET | `/api/user/top-candidates` | Leaderboard, top 10 by score |
-| DELETE | `/api/user/reset-job` | Wipe all candidates and configs for the user |
-| POST | `/api/job-config/` | Create a job config (optionally with benchmark resumes) |
-| GET | `/api/job-config/active` | Get the current active config |
-| PUT | `/api/job-config/active` | Update weights/skills on the active config |
-| POST | `/api/job-config/rollback` | Revert to the previous config version |
-| POST | `/api/job-config/parse-benchmarks` | Parse benchmark resumes without saving a config |
-| POST | `/api/candidates/upload` | Upload and parse a resume |
-| GET | `/api/candidates/` | List all candidates for the user |
-| GET | `/api/candidates/:id` | Get one candidate |
-| POST | `/api/candidates/:id/predict` | Score a candidate against the active config |
-| POST | `/api/candidates/:id/rate` | Submit an HR rating (1-10) |
-| PATCH | `/api/candidates/:id/status` | Update pipeline stage |
-| DELETE | `/api/candidates/:id` | Delete a candidate |
+| Variable | Required | Used by | Description |
+|---|---|---|---|
+| `PORT` | No | Backend | Express port. Defaults to `5000`. |
+| `MONGO_URI` | Yes | Backend | MongoDB connection URI. |
+| `JWT_SECRET` | Yes | Backend | Secret used to sign and verify JWTs. Tokens expire after seven days. |
+| `ENCRYPTION_KEY` | Yes | Backend | Exactly 32 characters; used as the AES-256-CTR key to encrypt stored Gemini API keys. Use a private, random ASCII value. |
+| `GEMINI_API_KEY` | No | Backend | Optional server-side fallback key. A user's saved BYOK key takes precedence. AI operations need either this fallback or a key saved for the user. |
+| `VITE_API_URL` | No | Frontend | Backend origin without `/api`, for example `http://localhost:5000`. The client appends `/api`; if unset, it uses `http://localhost:5000/api`. |
 
-## Notes
+The backend loads `server/.env`. To override the frontend API origin locally, set `VITE_API_URL` in a Vite environment file such as `client/.env.local`, then restart the Vite server. Do not put private credentials in `VITE_*` variables: Vite variables are bundled into client-side code.
 
-- Uploaded resumes are kept in memory only during the parse (Multer memory storage) - nothing is written to disk on the server.
-- The `demo_resume` folder has seven sample PDFs, useful for trying out the benchmark upload flow without needing real resumes on hand.
-- There's no license file in this repository yet, so treat the code as all-rights-reserved until one is added.
+Example values below are placeholders only:
+
+```env
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/recruitai
+JWT_SECRET=replace-with-a-private-random-secret
+ENCRYPTION_KEY=0123456789abcdef0123456789abcdef
+GEMINI_API_KEY=replace-with-your-gemini-api-key
+```
+
+## API Documentation
+
+All routes are prefixed with `/api`. Protected routes require `Authorization: Bearer <JWT>`. Registration and login are public.
+
+| HTTP Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Register an account and return a JWT | No |
+| `POST` | `/api/auth/login` | Authenticate and return a JWT | No |
+| `GET` | `/api/auth/me` | Get the authenticated user's profile and API-key status | Yes |
+| `POST` | `/api/user/setup-key` | Save the authenticated user's encrypted Gemini API key | Yes |
+| `GET` | `/api/user/top-candidates` | Get up to 10 verified, scored, non-disqualified candidates | Yes |
+| `DELETE` | `/api/user/reset-job` | Delete the authenticated user's candidates and job configurations | Yes |
+| `POST` | `/api/job-config/` | Create an active job configuration; can include benchmark PDFs | Yes |
+| `POST` | `/api/job-config/parse-benchmarks` | Parse benchmark PDFs and return derived criteria without saving a config | Yes |
+| `GET` | `/api/job-config/active` | Get the authenticated user's active job configuration | Yes |
+| `PUT` | `/api/job-config/active` | Update active criteria or weights and recalculate candidates | Yes |
+| `POST` | `/api/job-config/rollback` | Restore the previous saved scoring configuration | Yes |
+| `POST` | `/api/candidates/upload` | Upload, validate, and parse one candidate resume PDF | Yes |
+| `GET` | `/api/candidates/` | List the authenticated user's candidates | Yes |
+| `GET` | `/api/candidates/:id` | Get a candidate belonging to the authenticated user | Yes |
+| `POST` | `/api/candidates/:id/predict` | Score a verified candidate against the active job configuration | Yes |
+| `POST` | `/api/candidates/:id/rate` | Submit or update a reviewer rating from 1 to 10 | Yes |
+| `PATCH` | `/api/candidates/:id/status` | Update a candidate's pipeline stage | Yes |
+| `DELETE` | `/api/candidates/:id` | Delete a candidate belonging to the authenticated user | Yes |
+
+The CSV export is generated in the frontend; it does not use a separate export API endpoint.
+
+## Security and Data Handling
+
+- **Passwords:** Account passwords are hashed with `bcryptjs` before persistence.
+- **JWT authentication:** Protected routes verify bearer tokens signed with `JWT_SECRET`. Tokens are issued with a seven-day expiry.
+- **Gemini API keys:** A user's key is encrypted using AES-256-CTR with a random 16-byte IV before being stored in MongoDB. The encryption key must be configured on the backend and is not supplied by the user.
+- **Account data isolation:** Candidate reads and writes are filtered by the authenticated user; job configuration operations use the authenticated user's ID.
+- **Resume files:** Multer uses in-memory storage, so original uploaded PDF bytes are not written to the server filesystem. Extracted resume text and parsed candidate information are stored in MongoDB.
+- **AI processing:** Resume text or, for scanned/low-text PDFs, the PDF itself is sent to Google Gemini for parsing. Skill labels are sent for embedding generation.
+- **Validation:** Resume content, benchmark PDF inputs, pipeline stages, ratings, and scoring criteria have server-side checks. These application checks do not replace operational security controls such as protecting environment variables and securing the MongoDB deployment.
+
+## Testing
+
+The backend uses Node.js's built-in `node:test` runner (`npm test` runs `node --test`). Its test files cover scoring-configuration validation, resume validation, benchmark validation, candidate prediction guards, recalculation and job-weight tuning, and leaderboard verification.
+
+The frontend includes focused Node tests for CSV candidate eligibility, score-based ordering, and valid zero scores. Run them with `node --test src/utils/candidateCsv.test.js` from `client/`.
+
+These are automated unit/regression tests for selected behaviors; they are not a claim of full application or production integration coverage.
+
+## Future Improvements
+
+Possible future work—not currently implemented—includes:
+
+- Add continuous integration for backend tests, frontend tests, and production builds.
+- Add integration tests for authenticated API flows and MongoDB-backed behavior.
+- Add operational observability and an auditable history of candidate review and configuration changes.
+- Add deployment documentation and a production deployment pipeline.
 
 ## Author
 
-Built by Geetanjali Saini .
+**Geetanjali Saini**
 
-- GitHub: [Geetanjali](https://github.com/Geetanjalii-01)
-- LinkedIn: [sainigeetanjali](https://www.linkedin.com/in/sainigeetanjali/)
-- Email: geetanjali.saini.it@gmail.com
+- GitHub: [Geetanjali Saini](https://github.com/Geetanjalii-01)
+- LinkedIn: [Geetanjali Saini](https://www.linkedin.com/in/sainigeetanjali/)
+- Email: [geetanjali.saini.it@gmail.com](mailto:geetanjali.saini.it@gmail.com)
